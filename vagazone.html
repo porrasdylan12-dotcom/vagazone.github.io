@@ -1,0 +1,574 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAGAZONE - Generador de Portadas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --black: #0a0a0a;
+  --white: #ffffff;
+  --gray-400: #999;
+  --gray-600: #555;
+  --gold: #c9a84c;
+  --gold-light: #f5d06e;
+  --serif: 'Playfair Display', Georgia, serif;
+  --sans: 'Inter', system-ui, sans-serif;
+}
+html { scroll-behavior: smooth; }
+body { background: var(--black); color: var(--white); font-family: var(--sans); min-height: 100vh; overflow-x: hidden; }
+
+/* NAV */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2.5rem; height: 60px;
+  background: rgba(10,10,10,0.9);
+  backdrop-filter: blur(12px);
+  border-bottom: 0.5px solid rgba(255,255,255,0.08);
+}
+.nav-logo { font-family: var(--serif); font-size: 22px; font-weight: 900; letter-spacing: 3px; color: var(--white); text-decoration: none; text-transform: uppercase; }
+.nav-tagline { font-size: 11px; color: var(--gray-400); letter-spacing: 0.5px; font-style: italic; }
+
+/* HERO */
+.hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 80px 2rem 4rem; position: relative; overflow: hidden;
+}
+.hero-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 50% at 50% 60%, rgba(201,168,76,0.07) 0%, transparent 70%); pointer-events: none; }
+.hero-eyebrow { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); margin-bottom: 1.5rem; font-weight: 500; }
+.hero-title { font-family: var(--serif); font-size: clamp(72px, 13vw, 150px); font-weight: 900; line-height: 0.88; letter-spacing: -2px; text-transform: uppercase; margin-bottom: 1rem; }
+.hero-title span { color: var(--gold); }
+.hero-sub { font-size: 13px; color: var(--gray-400); letter-spacing: 0.5px; margin-bottom: 3rem; font-style: italic; }
+.hero-cta {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--white); color: var(--black);
+  font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+  padding: 14px 32px; text-decoration: none; transition: background 0.2s, transform 0.15s;
+}
+.hero-cta:hover { background: var(--gold-light); transform: translateY(-1px); }
+.hero-scroll {
+  position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: var(--gray-600); font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  animation: bounce 2s infinite;
+}
+@keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(6px)} }
+
+/* MAIN LAYOUT */
+.studio {
+  max-width: 1400px; margin: 0 auto;
+  padding: 5rem 2.5rem 5rem;
+  display: grid;
+  grid-template-columns: 480px 1fr;
+  gap: 4rem;
+  align-items: start;
+}
+
+/* COVER PREVIEW */
+.cover-sticky { position: sticky; top: 80px; }
+.cover-wrap {
+  position: relative; width: 100%;
+  aspect-ratio: 2/3;
+  background: #111; overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.8);
+}
+.cover-bg-gradient {
+  position: absolute; inset: 0;
+  background: linear-gradient(160deg, #2a2020 0%, #0f0f0f 100%);
+}
+.cover-photo {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+.cover-vignette {
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 50%, rgba(0,0,0,0.7) 100%);
+}
+
+/* COVER MASTHEAD */
+.cover-masthead {
+  position: absolute; top: 0; left: 0; right: 0;
+  text-align: center; padding: 16px 10px 8px;
+}
+.cover-name {
+  font-family: var(--serif);
+  font-size: clamp(44px, 9vw, 80px);
+  font-weight: 900; letter-spacing: 2px; line-height: 1;
+  color: #fff; text-transform: uppercase;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+}
+.cover-tagline {
+  font-family: var(--sans);
+  font-size: clamp(9px, 1.3vw, 13px); color: rgba(255,255,255,0.85);
+  letter-spacing: 0.3px; margin-top: 3px;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+}
+
+/* SIDE STORIES */
+.cover-stories-left,
+.cover-stories-right {
+  position: absolute;
+  top: 29%;
+  height: 28%;
+  width: 30%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.cover-stories-left { left: 3%; }
+.cover-stories-right { right: 3%; text-align: right; }
+.cover-story { margin-bottom: 0; }
+.cover-story-title {
+  font-family: var(--sans);
+  font-size: clamp(11px, 1.9vw, 17px);
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; line-height: 1.2;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+}
+.cover-story-sub {
+  font-family: var(--sans);
+  font-size: clamp(8px, 1.3vw, 12px);
+  color: rgba(255,255,255,0.82); line-height: 1.35; margin-top: 2px;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+}
+
+/* COVER HEADLINE */
+.cover-headline {
+  position: absolute; bottom: 10%; left: 3%; right: 3%;
+}
+.cover-headline-main {
+  font-family: var(--serif);
+  font-size: clamp(22px, 4.5vw, 42px);
+  font-weight: 900; line-height: 1.05; text-transform: uppercase;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.7);
+}
+.cover-headline-sub {
+  font-family: var(--sans);
+  font-size: clamp(10px, 1.5vw, 14px); color: rgba(255,255,255,0.88);
+  margin-top: 6px; font-style: italic;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.6); line-height: 1.4;
+}
+
+/* COVER FOOTER */
+.cover-footer {
+  position: absolute; bottom: 2%; left: 3%; right: 3%;
+  display: flex; justify-content: space-between; align-items: flex-end;
+}
+.cover-edition {
+  font-family: var(--sans);
+  font-size: clamp(6px, 1vw, 9px); color: rgba(255,255,255,0.45);
+  letter-spacing: 0.5px; text-transform: uppercase; line-height: 1.5;
+}
+.cover-barcode { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.cover-barcode svg { width: clamp(42px, 8%, 68px); height: auto; }
+.cover-barcode-num { font-size: clamp(5px, 0.9vw, 8px); color: rgba(255,255,255,0.35); }
+
+/* PANEL */
+.panel { display: flex; flex-direction: column; gap: 0; }
+.panel-section { border-bottom: 0.5px solid rgba(255,255,255,0.07); padding: 1.5rem 0; }
+.panel-section:first-child { padding-top: 0; }
+.panel-label { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin-bottom: 1rem; font-weight: 500; }
+
+/* FIELD */
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+.field label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gray-400); }
+.field-row { display: flex; gap: 8px; align-items: center; }
+.field input[type="text"] {
+  flex: 1; background: rgba(255,255,255,0.04);
+  border: 0.5px solid rgba(255,255,255,0.1);
+  color: var(--white); font-family: var(--sans); font-size: 13px;
+  padding: 9px 12px; outline: none; transition: border-color 0.2s; width: 100%;
+}
+.field input[type="text"]:focus { border-color: var(--gold); }
+.field input[type="text"]::placeholder { color: rgba(255,255,255,0.18); }
+.field input[type="color"] {
+  width: 34px; height: 34px; border: 0.5px solid rgba(255,255,255,0.15);
+  background: none; cursor: pointer; padding: 2px; flex-shrink: 0;
+}
+.field input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.field input[type="color"]::-webkit-color-swatch { border: none; }
+
+/* STORY ROW */
+.story-row { display: grid; grid-template-columns: 1fr 34px 1fr; gap: 8px; align-items: end; margin-bottom: 14px; }
+.story-row:last-child { margin-bottom: 0; }
+.story-row .col { display: flex; flex-direction: column; gap: 5px; }
+.story-row .col label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gray-400); }
+.story-row .col input[type="text"] {
+  background: rgba(255,255,255,0.04);
+  border: 0.5px solid rgba(255,255,255,0.1);
+  color: var(--white); font-family: var(--sans); font-size: 12px;
+  padding: 8px 10px; outline: none; transition: border-color 0.2s; width: 100%;
+}
+.story-row .col input[type="text"]:focus { border-color: var(--gold); }
+.story-row .col input[type="text"]::placeholder { color: rgba(255,255,255,0.15); }
+.story-row .col-color { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.story-row .col-color label { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-600); }
+.story-row .col-color input[type="color"] {
+  width: 34px; height: 34px; border: 0.5px solid rgba(255,255,255,0.15);
+  background: none; cursor: pointer; padding: 2px;
+}
+
+/* ACTIONS */
+.actions { display: flex; gap: 10px; padding-top: 1.5rem; flex-wrap: wrap; }
+.btn {
+  font-family: var(--sans); font-size: 11px; font-weight: 600;
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 12px 22px; border: none; cursor: pointer;
+  transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-secondary { background: transparent; color: var(--white); border: 0.5px solid rgba(255,255,255,0.2); }
+.btn-secondary:hover { border-color: rgba(255,255,255,0.6); }
+.btn-download { background: transparent; color: var(--gold); border: 0.5px solid rgba(201,168,76,0.4); }
+.btn-download:hover { border-color: var(--gold); background: rgba(201,168,76,0.06); }
+.file-input { display: none; }
+.photo-name { font-size: 11px; color: var(--gray-600); margin-top: 8px; word-break: break-word; }
+
+#action-status { font-size: 12px; color: var(--gold); margin-top: 0.75rem; min-height: 18px; letter-spacing: 0.5px; }
+
+/* FOOTER */
+footer {
+  border-top: 0.5px solid rgba(255,255,255,0.07);
+  padding: 2.5rem 2.5rem;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+}
+.f-logo { font-family: var(--serif); font-size: 20px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
+.f-tagline { font-size: 12px; color: var(--gray-600); font-style: italic; }
+
+@media (max-width: 1100px) {
+  .studio { grid-template-columns: 1fr; max-width: 680px; }
+  .cover-sticky { position: static; max-width: 480px; margin: 0 auto; width: 100%; }
+}
+@media (max-width: 600px) {
+  nav { padding: 0 1.25rem; }
+  .nav-tagline { display: none; }
+  .studio { padding: 4rem 1.25rem 3rem; }
+  footer { padding: 2rem 1.25rem; }
+  .story-row { grid-template-columns: 1fr 30px 1fr; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#" class="nav-logo">Vagazone</a>
+  <span class="nav-tagline">"Stay Wild, Stay VAGA."</span>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <p class="hero-eyebrow">The high-end of our low-life</p>
+  <h1 class="hero-title">VAGA<span>ZONE</span></h1>
+  <p class="hero-sub">"Stay Wild, Stay VAGA."</p>
+  <a href="#studio" class="hero-cta">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    Crear portada
+  </a>
+  <div class="hero-scroll">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+    Scroll
+  </div>
+</div>
+
+<!-- STUDIO -->
+<div class="studio" id="studio">
+
+  <!-- PORTADA PREVIEW -->
+  <div class="cover-sticky">
+    <div class="cover-wrap" id="theCover">
+      <div class="cover-bg-gradient"></div>
+      <img class="cover-photo" id="coverPhoto" alt="" hidden>
+      <div class="cover-vignette"></div>
+
+      <div class="cover-masthead">
+        <div class="cover-name">VAGAZONE</div>
+        <div class="cover-tagline" id="cvTagline">"Stay Wild, Stay VAGA."</div>
+      </div>
+
+      <div class="cover-stories-left">
+        <div class="cover-story">
+          <div class="cover-story-title" id="cv-l1t"></div>
+          <div class="cover-story-sub" id="cv-l1s"></div>
+        </div>
+        <div class="cover-story">
+          <div class="cover-story-title" id="cv-l2t"></div>
+          <div class="cover-story-sub" id="cv-l2s"></div>
+        </div>
+      </div>
+
+      <div class="cover-stories-right">
+        <div class="cover-story">
+          <div class="cover-story-title" id="cv-r1t"></div>
+          <div class="cover-story-sub" id="cv-r1s"></div>
+        </div>
+        <div class="cover-story">
+          <div class="cover-story-title" id="cv-r2t"></div>
+          <div class="cover-story-sub" id="cv-r2s"></div>
+        </div>
+      </div>
+
+      <div class="cover-headline">
+        <div class="cover-headline-main" id="cv-main"></div>
+        <div class="cover-headline-sub" id="cv-sub"></div>
+      </div>
+
+      <div class="cover-footer">
+        <div class="cover-edition" id="cv-edition">VAGAZONE · EDICIÓN ESPECIAL</div>
+        <div class="cover-barcode">
+          <svg viewBox="0 0 62 22" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0"  y="0" width="3" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="4"  y="0" width="1" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="6"  y="0" width="2" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="10" y="0" width="1" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="12" y="0" width="3" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="16" y="0" width="1" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="18" y="0" width="2" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="22" y="0" width="1" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="24" y="0" width="3" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="28" y="0" width="2" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="32" y="0" width="1" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="34" y="0" width="3" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="38" y="0" width="1" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="40" y="0" width="2" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="44" y="0" width="1" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="46" y="0" width="3" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="50" y="0" width="2" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="54" y="0" width="1" height="18" fill="rgba(255,255,255,0.6)"/>
+            <rect x="57" y="0" width="3" height="18" fill="rgba(255,255,255,0.6)"/>
+          </svg>
+          <span class="cover-barcode-num">725274 1234</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL DE EDICIÓN -->
+  <div class="panel">
+
+    <!-- TITULAR -->
+    <div class="panel-section">
+      <div class="panel-label">Titular principal</div>
+      <div class="field">
+        <label>Texto del titular</label>
+        <div class="field-row">
+          <input type="text" id="mainHead" placeholder="EL AS DEL NET">
+          <input type="color" id="mainHeadColor" value="#ffffff" title="Color del titular">
+        </div>
+      </div>
+      <div class="field">
+        <label>Subtítulo / cita</label>
+        <div class="field-row">
+          <input type="text" id="subHead" placeholder='"El amor es un milagro"'>
+          <input type="color" id="subHeadColor" value="#ffffff" title="Color del subtítulo">
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORIAS IZQUIERDA -->
+    <div class="panel-section">
+      <div class="panel-label">Historias - izquierda</div>
+
+      <div class="story-row">
+        <div class="col">
+          <label>Título 1</label>
+          <input type="text" id="l1t" placeholder="BACKEND VS. FRONTEND:">
+        </div>
+        <div class="col-color">
+          <label>Color</label>
+          <input type="color" id="l1tColor" value="#ffffff">
+        </div>
+        <div class="col">
+          <label>Texto 1</label>
+          <input type="text" id="l1s" placeholder="La verdadera batalla">
+        </div>
+      </div>
+
+      <div class="story-row">
+        <div class="col">
+          <label>Título 2</label>
+          <input type="text" id="l2t" placeholder="EL OUTFIT:">
+        </div>
+        <div class="col-color">
+          <label>Color</label>
+          <input type="color" id="l2tColor" value="#ffffff">
+        </div>
+        <div class="col">
+          <label>Texto 2</label>
+          <input type="text" id="l2s" placeholder="Cómodo para caer">
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORIAS DERECHA -->
+    <div class="panel-section">
+      <div class="panel-label">Historias - derecha</div>
+
+      <div class="story-row">
+        <div class="col">
+          <label>Título 1</label>
+          <input type="text" id="r1t" placeholder="EL DRUNK DEVELOPER:">
+        </div>
+        <div class="col-color">
+          <label>Color</label>
+          <input type="color" id="r1tColor" value="#ffffff">
+        </div>
+        <div class="col">
+          <label>Texto 1</label>
+          <input type="text" id="r1s" placeholder="El bug irresolvible">
+        </div>
+      </div>
+
+      <div class="story-row">
+        <div class="col">
+          <label>Título 2</label>
+          <input type="text" id="r2t" placeholder="ERROR 404:">
+        </div>
+        <div class="col-color">
+          <label>Color</label>
+          <input type="color" id="r2tColor" value="#ffffff">
+        </div>
+        <div class="col">
+          <label>Texto 2</label>
+          <input type="text" id="r2s" placeholder="Equilibrio not found">
+        </div>
+      </div>
+    </div>
+
+    <!-- DETALLES -->
+    <div class="panel-section">
+      <div class="panel-label">Detalles</div>
+      <div class="field">
+        <label>Foto de portada</label>
+        <input class="file-input" type="file" id="coverPhotoInput" accept="image/*">
+        <button class="btn btn-secondary" type="button" onclick="$('coverPhotoInput').click()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          Poner foto
+        </button>
+        <div class="photo-name" id="photoName"></div>
+      </div>
+      <div class="field">
+        <label>Tagline (línea 2)</label>
+        <input type="text" id="tagline2" placeholder="The high-end of our low-life.">
+      </div>
+      <div class="field">
+        <label>Edición / fecha</label>
+        <input type="text" id="edition" placeholder="EDICIÓN ESPECIAL · JUNIO 2026">
+      </div>
+    </div>
+
+    <!-- ACCIONES -->
+    <div class="actions">
+      <button class="btn btn-download" onclick="downloadCover()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Guardar portada
+      </button>
+    </div>
+    <div id="action-status"></div>
+
+  </div><!-- /panel -->
+</div><!-- /studio -->
+
+<footer>
+  <div>
+    <div class="f-logo">VAGAZONE</div>
+    <div class="f-tagline">"Stay Wild, Stay VAGA." · The high-end of our low-life.</div>
+  </div>
+  <div style="font-size:11px;color:var(--gray-600);letter-spacing:1px;text-transform:uppercase;">Edición permanente</div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function updateCover() {
+  $('cv-main').textContent = $('mainHead').value || '';
+  $('cv-main').style.color = $('mainHeadColor').value;
+  $('cv-sub').textContent = $('subHead').value || '';
+  $('cv-sub').style.color = $('subHeadColor').value;
+
+  $('cv-l1t').textContent = $('l1t').value || '';
+  $('cv-l1t').style.color = $('l1tColor').value;
+  $('cv-l1s').textContent = $('l1s').value || '';
+
+  $('cv-l2t').textContent = $('l2t').value || '';
+  $('cv-l2t').style.color = $('l2tColor').value;
+  $('cv-l2s').textContent = $('l2s').value || '';
+
+  $('cv-r1t').textContent = $('r1t').value || '';
+  $('cv-r1t').style.color = $('r1tColor').value;
+  $('cv-r1s').textContent = $('r1s').value || '';
+
+  $('cv-r2t').textContent = $('r2t').value || '';
+  $('cv-r2t').style.color = $('r2tColor').value;
+  $('cv-r2s').textContent = $('r2s').value || '';
+
+  const t2 = $('tagline2').value;
+  $('cvTagline').textContent = '"Stay Wild, Stay VAGA."' + (t2 ? ' ' + t2 : '');
+  $('cv-edition').textContent = $('edition').value || 'VAGAZONE · EDICIÓN ESPECIAL';
+}
+
+const allFields = ['mainHead','mainHeadColor','subHead','subHeadColor',
+  'l1t','l1tColor','l1s','l2t','l2tColor','l2s',
+  'r1t','r1tColor','r1s','r2t','r2tColor','r2s',
+  'tagline2','edition'];
+allFields.forEach(id => {
+  $(id).addEventListener('input', updateCover);
+  $(id).addEventListener('change', updateCover);
+});
+
+$('coverPhotoInput').addEventListener('change', event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const status = $('action-status');
+  if (!file.type.startsWith('image/')) {
+    status.textContent = 'Selecciona un archivo de imagen.';
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const photo = $('coverPhoto');
+    photo.src = reader.result;
+    photo.hidden = false;
+    $('photoName').textContent = file.name;
+    status.textContent = 'Foto agregada.';
+    setTimeout(() => { status.textContent = ''; }, 3000);
+  };
+  reader.readAsDataURL(file);
+});
+
+async function downloadCover() {
+  const status = $('action-status');
+  status.textContent = 'Generando imagen...';
+  try {
+    const el = $('theCover');
+    const canvas = await html2canvas(el, {
+      scale: 3,
+      useCORS: true,
+      backgroundColor: null,
+      logging: false
+    });
+    const link = document.createElement('a');
+    link.download = 'vagazone-portada.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    status.textContent = 'Portada guardada.';
+    setTimeout(() => { status.textContent = ''; }, 3000);
+  } catch(err) {
+    status.textContent = 'Error al generar imagen. Prueba con captura de pantalla.';
+  }
+}
+
+updateCover();
+</script>
+</body>
+</html>
+
+
